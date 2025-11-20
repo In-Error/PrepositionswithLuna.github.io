@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Preposition Tic-Tac-Toe Quiz</title>
+<style>
+:root {
+    --correct: #4CAF50;
+    --error: #F44336;
+    --text: #f0f4ff;
+}
+
+body {
+    margin: 0;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background-image: url('background.jpg');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    overflow-x: hidden;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+}
+
+#game-container {
+    width: 500px;
+    text-align: center;
+    background-color: rgba(30, 60, 120, 0.35);
+    padding: 25px;
+    border-radius: 16px;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 0 25px rgba(100,150,255,0.4);
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+#board {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, 150px);
+    grid-template-rows: repeat(3, 150px);
+    gap: 10px;
+    margin: 25px auto;
+    background: rgba(20,40,80,0.45);
+    padding: 20px;
+    border-radius: 20px;
+    box-shadow: 0 0 20px rgba(120,180,255,0.5);
+    position: relative;
+}
+
+.cell {
+    width: 150px;
+    height: 150px;
+    background-size: cover;
+    background-position: center;
+    border-radius: 12px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.15s ease;
+}
+
+.cell:hover {
+    transform: scale(1.03);
+}
+
+.mark {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    opacity: 0.6;
+}
+
+/* ✅ Ваша мерцающая линия */
+.win-line {
+    position: absolute;
+    background: linear-gradient(90deg,
+        transparent,
+        rgba(255, 255, 255, 0.7),
+        rgba(255, 215, 0, 0.9),
+        rgba(255, 255, 255, 0.7),
+        transparent
+    );
+    background-size: 300% 100%;
+    border-radius: 4px;
+    animation: shimmer 1.4s ease-in-out infinite;
+    box-shadow: 0 0 12px rgba(255, 215, 0, 0.9);
+    z-index: 5;
+    pointer-events: none;
+    height: 12px;
+}
+
+@keyframes shimmer {
+    0% { background-position: -200% center; }
+    100% { background-position: 200% center; }
+}
+
+#restart-controls {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.restart-button {
+    width: 40px;
+    height: 40px;
+    background: rgba(255,255,255,0.7);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 0 6px rgba(255,255,255,0.8);
+    transition: all 0.2s ease;
+}
+
+.restart-button:hover {
+    transform: scale(1.1);
+    background: rgba(255,255,255,0.9);
+    box-shadow: 0 0 10px rgba(255,255,255,0.9);
+}
+
+#winner-message {
+    display: none;
+    font-size: 28px;
+    font-weight: bold;
+    margin-top: 20px;
+    color: #ffd700;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.4);
+    animation: winAnimation 1s ease-out;
+}
+
+@keyframes winAnimation {
+    0% { transform: scale(0.8); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+/* === Модальное окно === */
+#quiz-modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.85);
+    z-index: 100;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.modal-inner {
+    max-width: 500px;
+    width: 100%;
+    background: transparent;
+    border-radius: 20px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+}
+
+.modal-bg {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background-size: cover;
+    background-position: center;
+    position: relative;
+}
+
+.modal-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.85), rgba(0,0,0,0.6));
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 24px;
+    color: white;
+}
+
+.question {
+    font-size: 24px;
+    font-weight: 600;
+    margin-bottom: 22px;
+    text-align: center;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+}
+
+.options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.option-btn {
+    padding: 14px 10px;
+    font-size: 17px;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.15);
+    border: none;
+    border-radius: 12px;
+    color: white;
+    cursor: pointer;
+    transition: all 0.2s;
+    backdrop-filter: blur(4px);
+}
+
+.option-btn:hover {
+    background: rgba(255, 255, 255, 0.25);
+    transform: translateY(-2px);
+}
+
+.option-btn.correct {
+    background: var(--correct);
+    color: white;
+    transform: scale(1.03);
+}
+
+.option-btn.error {
+    background: var(--error);
+    color: white;
+    animation: shake 0.5s;
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+}
+
+.feedback {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 28px;
+    font-weight: bold;
+    padding: 14px 26px;
+    border-radius: 30px;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 10;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    text-align: center;
+}
+
+.feedback.correct {
+    background: rgba(76, 175, 80, 0.95);
+    color: white;
+}
+
+.feedback.error {
+    background: rgba(244, 67, 54, 0.95);
+    color: white;
+}
+
+#players-panel {
+    position: absolute;
+    top: 50%;
+    right: 50px;
+    transform: translateY(-50%);
+    width: 260px;
+    max-width: 260px;
+    background: linear-gradient(135deg, #2c3e50, #4a6491);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.3),
+                inset 0 2px 8px rgba(255,255,255,0.1),
+                inset 0 -2px 8px rgba(0,0,0,0.2);
+    backdrop-filter: blur(8px);
+    color: white;
+    text-align: center;
+    z-index: 10;
+    overflow: hidden;
+}
+
+.player-input-group {
+    margin-bottom: 16px;
+    position: relative;
+}
+
+.player-label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: bold;
+    font-size: 16px;
+    color: #aecbff;
+}
+
+.player-input {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: none;
+    background: rgba(255,255,255,0.12);
+    color: white;
+    font-size: 16px;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.2);
+    outline: none;
+    transition: all 0.3s ease;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.player-input:focus {
+    background: rgba(255,255,255,0.2);
+    box-shadow: inset 0 2px 8px rgba(0,0,0,0.3), 0 0 0 2px #6ab0f3;
+}
+
+/* ✅ Обновлённые кнопки — с сохранением состояния */
+.mode-buttons, .ai-buttons {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.mode-btn, .ai-btn {
+    padding: 12px 16px;
+    font-size: 15px;
+    font-weight: 600;
+    background: rgba(25, 45, 85, 0.7);
+    border: 2px solid rgba(100, 140, 220, 0.4);
+    border-radius: 10px;
+    color: #d0daff;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    flex: 1;
+    min-width: 105px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+}
+
+.mode-btn:hover, .ai-btn:hover {
+    transform: translateY(-4px) scale(1.04);
+    border-color: rgba(106, 176, 243, 0.9);
+    box-shadow: 
+        0 8px 16px rgba(0,0,0,0.25),
+        0 0 16px rgba(106, 176, 243, 0.5);
+    color: white;
+    background: rgba(35, 55, 95, 0.8);
+}
+
+.mode-btn.active, .ai-btn.active {
+    background: linear-gradient(135deg, #3a5277, #2a3a50);
+    border-color: #FFD700;
+    color: white;
+    box-shadow: 
+        0 8px 20px rgba(0,0,0,0.3),
+        0 0 20px rgba(255, 215, 0, 0.7);
+    transform: translateY(-3px);
+}
+
+.mode-btn.active::after, .ai-btn.active::after {
+    content: '✓';
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 16px;
+    font-weight: bold;
+    color: #FFD700;
+    text-shadow: 0 0 4px rgba(0,0,0,0.5);
+}
+
+@keyframes activePulse {
+    0%, 100% { 
+        box-shadow: 0 8px 20px rgba(0,0,0,0.3), 0 0 20px rgba(255,215,0,0.7);
+    }
+    50% { 
+        box-shadow: 0 8px 20px rgba(0,0,0,0.3), 0 0 28px rgba(255,215,0,0.95), 0 0 36px rgba(255,225, 100, 0.4);
+    }
+}
+.mode-btn.active, .ai-btn.active {
+    animation: activePulse 2.8s ease-in-out infinite;
+}
+
+.mode-btn.active:hover, .ai-btn.active:hover {
+    box-shadow: 
+        0 10px 24px rgba(0,0,0,0.35),
+        0 0 28px rgba(255,215,0,0.9),
+        0 0 40px rgba(255,225, 150, 0.6);
+    transform: translateY(-5px) scale(1.05);
+}
+
+.ai-buttons {
+    display: none;
+}
+
+#scoreboard {
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+}
+
+.score-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(255,255,255,0.08);
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-weight: bold;
+    font-size: 18px;
+}
+
+.score-name {
+    color: #ffd700;
+    font-size: 16px;
+    font-weight: bold;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+    flex: 1;
+    text-align: left;
+}
+
+.score-value {
+    font-size: 22px;
+    color: #ffd700;
+    min-width: 30px;
+    text-align: right;
+}
+</style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="board"></div>
+    <div id="winner-message"></div>
+    <div id="restart-controls">
+        <div class="restart-button" onclick="restartGame()">1</div>
+        <div class="restart-button" onclick="restartGame()">2</div>
+        <div class="restart-button" onclick="restartGame()">3</div>
+        <div class="restart-button" onclick="restartGame()">4</div>
+    </div>
+</div>
+
+<div id="players-panel">
+    <div class="mode-buttons">
+        <button id="btn-2p" class="mode-btn active" onclick="setMode('2p')">2 Players</button>
+        <button id="btn-ai" class="mode-btn" onclick="setMode('ai')">Play with AI</button>
+    </div>
+
+    <div class="player-input-group">
+        <label class="player-label">Player X</label>
+        <input id="player-x" class="player-input" placeholder="Enter name for X" value="SV" />
+    </div>
+
+    <div class="player-input-group" id="player-o-group">
+        <label class="player-label">Player O</label>
+        <input id="player-o" class="player-input" placeholder="Enter name for O" value="Artem" />
+    </div>
+
+    <div id="ai-buttons" class="ai-buttons">
+        <button class="ai-btn active" onclick="setAIDiscipline('perfect')">Perfect</button>
+        <button class="ai-btn" onclick="setAIDiscipline('pragmatic')">Pragmatic</button>
+        <button class="ai-btn" onclick="setAIDiscipline('reckless')">Reckless</button>
+    </div>
+
+    <div id="scoreboard">
+        <div class="score-row">
+            <span class="score-name" id="name-x">SV</span>
+            <span class="score-value" id="score-x">0</span>
+        </div>
+        <div class="score-row">
+            <span class="score-name" id="name-o">Artem</span>
+            <span class="score-value" id="score-o">0</span>
+        </div>
+    </div>
+</div>
+
+<div id="quiz-modal">
+    <div class="modal-inner">
+        <div class="modal-bg" id="modal-bg"></div>
+        <div class="modal-overlay">
+            <div class="question" id="question-text">It is ____ the box.</div>
+            <div class="options" id="quiz-options"></div>
+        </div>
+        <div class="feedback" id="feedback"></div>
+    </div>
+</div>
+
+<script>
+// === Данные ===
+const imageToAnswer = {
+    'cell1.jpg': 'under',
+    'cell2.jpg': 'opposite',
+    'cell3.jpg': 'on',
+    'cell4.jpg': 'in',
+    'cell5.jpg': 'in front of',
+    'cell6.jpg': 'behind',
+    'cell7.jpg': 'between',
+    'cell8.jpg': 'above',
+    'cell9.jpg': 'next to'
+};
+
+const allPreps = ['under','opposite','on','in','in front of','behind','between','above','next to','inside','outside','near','over','below'];
+
+// ✅ Сохраняем статистику отдельно для режимов
+const stats = {
+    '2p': { x: 0, o: 0, nameX: 'SV', nameO: 'Artem' },
+    'ai': { x: 0, o: 0, nameX: 'SV', nameO: 'AI' }
+};
+
+let gameMode = '2p'; // текущий режим
+let aiDiscipline = 'perfect';
+let board = Array(9).fill(null);
+let currentPlayer = 'X';
+let pendingIndex = null;
+
+// === DOM ===
+const boardDiv = document.getElementById('board');
+const modal = document.getElementById('quiz-modal');
+const modalBg = document.getElementById('modal-bg');
+const questionText = document.getElementById('question-text');
+const optionsEl = document.getElementById('quiz-options');
+const feedbackEl = document.getElementById('feedback');
+const winnerMsg = document.getElementById('winner-message');
+const btn2p = document.getElementById('btn-2p');
+const btnAi = document.getElementById('btn-ai');
+const aiButtonsDiv = document.getElementById('ai-buttons');
+const aiBtns = aiButtonsDiv.querySelectorAll('.ai-btn');
+const pxInput = document.getElementById('player-x');
+const poInput = document.getElementById('player-o');
+const playerOGroup = document.getElementById('player-o-group');
+const nx = document.getElementById('name-x');
+const no = document.getElementById('name-o');
+const sx = document.getElementById('score-x');
+const so = document.getElementById('score-o');
+
+// ✅ Сохраняем имена при вводе, но НЕ сбрасываем счёт
+pxInput.addEventListener('input', () => {
+    const name = pxInput.value.trim() || 'Player X';
+    stats[gameMode].nameX = name;
+    nx.textContent = name;
+});
+
+poInput.addEventListener('input', () => {
+    if (gameMode === '2p') {
+        const name = poInput.value.trim() || 'Player O';
+        stats['2p'].nameO = name;
+        no.textContent = name;
+    }
+});
+
+// ✅ Переключение режима — с сохранением счёта
+function setMode(mode) {
+    if (gameMode === mode) return;
+
+    // Сохраняем текущие имена
+    stats[gameMode].nameX = pxInput.value.trim() || stats[gameMode].nameX;
+    if (gameMode === '2p') {
+        stats['2p'].nameO = poInput.value.trim() || stats['2p'].nameO;
+    }
+
+    // Переключаем
+    gameMode = mode;
+    btn2p.classList.toggle('active', mode === '2p');
+    btnAi.classList.toggle('active', mode === 'ai');
+    playerOGroup.style.display = mode === 'ai' ? 'none' : 'block';
+    aiButtonsDiv.style.display = mode === 'ai' ? 'flex' : 'none';
+
+    // Загружаем данные нового режима
+    pxInput.value = stats[mode].nameX;
+    if (mode === '2p') {
+        poInput.value = stats['2p'].nameO;
+        no.textContent = stats['2p'].nameO;
+    } else {
+        no.textContent = 'AI';
+    }
+    nx.textContent = stats[mode].nameX;
+    sx.textContent = stats[mode].x;
+    so.textContent = stats[mode].o;
+}
+
+function setAIDiscipline(disc) {
+    aiDiscipline = disc;
+    aiBtns.forEach(btn => {
+        btn.classList.toggle('active', btn.textContent.toLowerCase().includes(disc));
+    });
+}
+
+// === Игровая логика ===
+const shuffle = arr => [...arr].sort(() => Math.random() - 0.5);
+
+function initBoard() {
+    boardDiv.innerHTML = '';
+    board = Array(9).fill(null);
+    const shuffled = shuffle(Object.keys(imageToAnswer));
+
+    for (let i = 0; i < 9; i++) {
+        const img = shuffled[i];
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.style.backgroundImage = `url(${img})`;
+        cell.dataset.index = i;
+        cell.dataset.img = img;
+        cell.onclick = () => openQuiz(i, img);
+        boardDiv.appendChild(cell);
+    }
+}
+
+function openQuiz(index, imgName) {
+    if (board[index] !== null) return;
+    const correct = imageToAnswer[imgName];
+    if (!correct) return;
+    pendingIndex = index;
+    const wrong = allPreps.filter(p => p !== correct).sort(() => 0.5 - Math.random()).slice(0, 3);
+    const options = shuffle([correct, ...wrong]);
+    modalBg.style.backgroundImage = `url(${imgName})`;
+    questionText.textContent = "It is ____ the box.";
+    optionsEl.innerHTML = options.map(opt =>
+        `<button class="option-btn" onclick="handleAnswer('${opt}', '${correct}')">${opt}</button>`
+    ).join('');
+    modal.style.display = 'flex';
+}
+
+function showFeedback(isCorrect) {
+    feedbackEl.className = 'feedback ' + (isCorrect ? 'correct' : 'error');
+    feedbackEl.textContent = isCorrect ? 'Correct!' : 'Try again!';
+    feedbackEl.style.opacity = '1';
+    setTimeout(() => feedbackEl.style.opacity = '0', 1000);
+}
+
+function handleAnswer(selected, correct) {
+    const buttons = document.querySelectorAll('.option-btn');
+    if (selected === correct) {
+        buttons.forEach(b => {
+            if (b.textContent === correct) b.classList.add('correct');
+            b.disabled = true;
+        });
+        showFeedback(true);
+        setTimeout(() => {
+            modal.style.display = 'none';
+            makeMove(pendingIndex);
+        }, 1000);
+    } else {
+        buttons.forEach(b => {
+            if (b.textContent === selected) b.classList.add('error');
+            b.disabled = true;
+        });
+        showFeedback(false);
+        setTimeout(() => openQuiz(pendingIndex, document.querySelector('.cell[data-index="' + pendingIndex + '"]').dataset.img), 1000);
+    }
+}
+
+function makeMove(index) {
+    const cell = document.querySelector(`.cell[data-index="${index}"]`);
+    if (board[index] || !cell) return;
+    board[index] = currentPlayer;
+    const img = document.createElement('img');
+    img.src = currentPlayer === 'X' ? 'x.png' : 'o.png';
+    img.className = 'mark';
+    cell.appendChild(img);
+
+    const winInfo = checkWin();
+    if (winInfo) {
+        const [winner] = winInfo;
+        if (winner === 'X') {
+            stats[gameMode].x++;
+            sx.textContent = stats[gameMode].x;
+        } else if (winner === 'O') {
+            stats[gameMode].o++;
+            so.textContent = stats[gameMode].o;
+        }
+        const winnerName = winner === 'X' ? stats[gameMode].nameX : (gameMode === 'ai' ? 'AI' : stats['2p'].nameO);
+        winnerMsg.textContent = `${winnerName} wins! 🎉`;
+        winnerMsg.style.display = 'block';
+        drawWinningLine(winInfo[1]);
+        disableBoard();
+        return;
+    }
+
+    if (board.every(c => c)) {
+        winnerMsg.textContent = "It's a draw! 🤝";
+        winnerMsg.style.color = '#FFCC00';
+        winnerMsg.style.display = 'block';
+        disableBoard();
+        return;
+    }
+
+    currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+    if (gameMode === 'ai' && currentPlayer === 'O') {
+        setTimeout(() => aiMove(), 800);
+    }
+}
+
+function minimax(board, depth, isMaximizing) {
+    const win = getWinner(board);
+    if (win === 'O') return 10 - depth;
+    if (win === 'X') return depth - 10;
+    if (win === 'draw') return 0;
+    if (isMaximizing) {
+        let best = -Infinity;
+        for (let i = 0; i < 9; i++) {
+            if (board[i] === null) {
+                board[i] = 'O';
+                best = Math.max(best, minimax(board, depth + 1, false));
+                board[i] = null;
+            }
+        }
+        return best;
+    } else {
+        let best = Infinity;
+        for (let i = 0; i < 9; i++) {
+            if (board[i] === null) {
+                board[i] = 'X';
+                best = Math.min(best, minimax(board, depth + 1, true));
+                board[i] = null;
+            }
+        }
+        return best;
+    }
+}
+
+function getBestMove(board) {
+    let bestVal = -Infinity;
+    let move = -1;
+    for (let i = 0; i < 9; i++) {
+        if (board[i] === null) {
+            board[i] = 'O';
+            const moveVal = minimax(board, 0, false);
+            board[i] = null;
+            if (moveVal > bestVal) {
+                bestVal = moveVal;
+                move = i;
+            }
+        }
+    }
+    return move;
+}
+
+function getWinner(board) {
+    const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    for (const [a,b,c] of wins) {
+        if (board[a] && board[a] === board[b] && board[b] === board[c]) {
+            return board[a];
+        }
+    }
+    return board.every(c => c) ? 'draw' : null;
+}
+
+function checkWin() {
+    const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    for (const [a,b,c] of wins) {
+        if (board[a] && board[a] === board[b] && board[b] === board[c]) {
+            return [board[a], [a,b,c]];
+        }
+    }
+    return null;
+}
+
+function drawWinningLine(line) {
+    const cells = line.map(i => document.querySelector(`.cell[data-index="${i}"]`));
+    if (cells.length !== 3) return;
+    const first = cells[0].getBoundingClientRect();
+    const last = cells[2].getBoundingClientRect();
+    const boardRect = boardDiv.getBoundingClientRect();
+    const x1 = first.left + first.width / 2 - boardRect.left;
+    const y1 = first.top + first.height / 2 - boardRect.top;
+    const x2 = last.left + last.width / 2 - boardRect.left;
+    const y2 = last.top + last.height / 2 - boardRect.top;
+    const length = Math.hypot(x2 - x1, y2 - y1);
+    const angle = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+    const lineEl = document.createElement('div');
+    lineEl.className = 'win-line';
+    lineEl.style.width = `${length}px`;
+    lineEl.style.transform = `translate(${x1}px, ${y1}px) rotate(${angle}deg)`;
+    lineEl.style.transformOrigin = '0 0';
+    lineEl.style.position = 'absolute';
+    lineEl.style.top = '0';
+    lineEl.style.left = '0';
+    boardDiv.appendChild(lineEl);
+    setTimeout(() => lineEl.remove(), 3000);
+}
+
+function aiMove() {
+    if (board.every(c => c)) return;
+    let moveIndex = -1;
+    switch (aiDiscipline) {
+        case 'perfect':
+            moveIndex = getBestMove([...board]);
+            if (Math.random() < 0.2) {
+                const empty = board.map((c,i) => c === null ? i : -1).filter(i => i !== -1);
+                moveIndex = empty[Math.floor(Math.random() * empty.length)];
+            }
+            break;
+        case 'pragmatic':
+            const priorities = [4, 0,2,6,8, 1,3,5,7];
+            for (const i of priorities) {
+                if (board[i] === null) {
+                    moveIndex = i;
+                    break;
+                }
+            }
+            break;
+        case 'reckless':
+            const empty = board.map((c,i) => c === null ? i : -1).filter(i => i !== -1);
+            moveIndex = empty[Math.floor(Math.random() * empty.length)];
+            break;
+    }
+    if (moveIndex === -1) return;
+    document.querySelector(`.cell[data-index="${moveIndex}"]`).click();
+}
+
+function disableBoard() {
+    document.querySelectorAll('.cell').forEach(c => c.onclick = null);
+}
+
+// ✅ Полный сброс — только при нажатии на кнопки 1–4
+function restartGame() {
+    board = Array(9).fill(null);
+    currentPlayer = 'X';
+    winnerMsg.style.display = 'none';
+    winnerMsg.style.color = '#ffd700';
+    modal.style.display = 'none';
+    document.querySelector('.win-line')?.remove();
+
+    // Сбрасываем только текущий режим
+    stats[gameMode].x = 0;
+    stats[gameMode].o = 0;
+    sx.textContent = '0';
+    so.textContent = '0';
+
+    initBoard();
+}
+
+// === Старт ===
+initBoard();
+</script>
+</body>
+</html>
